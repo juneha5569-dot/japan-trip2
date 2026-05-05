@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ko">
+<!-- Gemini helper removed. Floating bottom button now opens Google Translate ja->ko directly in reusable target tab. -->
+<!-- Listen translate fixed: quick listening now opens ja->ko, not auto-detect->ko, to improve mobile microphone availability. -->
+<!-- Removed window.close attempt for mobile clarity; triple back now shows exit screen only. -->
+<!-- Triple-back exit added. Mobile browsers cannot be force-closed, so third back shows an exit screen only. -->
+<!-- Mobile Chrome Gemini fix: arrow is a real anchor link with target=trip_gemini_tab; no JS window.open needed. -->
+<!-- External services open in reusable named tabs: translate=trip_google_translate_tab, gemini=trip_gemini_tab. Program page stays open. -->
+<!-- Fixed Gemini clipboard: copyGeminiPrompt is async and Gemini opens only after copy succeeds. Auto-paste into Gemini is not possible. -->
+<!-- Reliable mobile mode: external Google Translate and Gemini open in the current tab to avoid duplicate tabs/popup blocking; clipboard fallback added. -->
+<!-- Reusable translator windows fixed: phrase and listen translate each keep their own Window reference. -->
+<!-- Listen translate button reuses its own dedicated Google Translate window: google_translate_listen_quick. -->
+<!-- Added quick listen-translate button: opens same Google Translate window with auto-detect Korean target. -->
+<!-- Simplified Gemini helper: one arrow button, always reuses same Gemini window. -->
+<!-- Translator button opens Google Translate for communication; Gemini floating helper is general-purpose and opens the real Gemini site. -->
+<!-- Google Translate voice button and floating Gemini helper added; original phrase-card structure preserved. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>일본여행 3박 4일 일정·회화</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#111827;--muted:#6b7280;--line:#e7e5e4;--soft:#f3f4f6;--accent:#111827;--shadow:0 8px 18px rgba(17,24,39,.06);--radius:22px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px 14px}
+main{max-width:900px;margin:auto;padding:12px 12px 80px}
+h1{font-size:21px;margin:0 0 3px;letter-spacing:-.04em}.sub{font-size:12px;line-height:1.35;color:var(--muted)}
+.topbar{display:flex;gap:8px;align-items:center;margin-top:10px}.topbar input{flex:1;padding:12px;border:1px solid #ddd;border-radius:15px;font-size:15px;min-width:0}.topbar button{border:1px solid #ddd;background:white;border-radius:15px;padding:12px 11px;font-weight:900}
+.daybar{display:flex;gap:7px;overflow-x:auto;padding:9px 0 0}.daybar::-webkit-scrollbar{display:none}.daybar button{border:1px solid #ddd;background:white;border-radius:999px;padding:8px 11px;font-size:13px;font-weight:900;white-space:nowrap}.daybar button.active{background:var(--accent);color:white;border-color:var(--accent)}
+.chromeHint{display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:18px;padding:11px;margin-bottom:10px;color:#1e3a8a;font-size:12px;font-weight:800;line-height:1.45}.chromeHint.show{display:block}.chromeHint .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.chromeHint button{border-radius:13px;border:1px solid #bfdbfe;background:white;padding:9px;font-weight:900}
+.quick{background:var(--ink);color:white;border-radius:20px;padding:13px;margin-bottom:10px}.quick small{color:#d1d5db;font-weight:900}.quick .jp{font-size:18px;margin-top:6px;font-weight:950;line-height:1.35}.quick .ko{font-size:13px;color:#e5e7eb;line-height:1.45}
+.sectionHead{display:flex;justify-content:space-between;align-items:end;margin:12px 2px 8px}h2{font-size:17px;margin:0}.count{font-size:12px;color:var(--muted);font-weight:900}
+.dayCard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:12px}.badge{display:inline-block;background:var(--ink);color:white;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:950}.dayTitle{font-size:18px;font-weight:1000;line-height:1.35;margin:10px 0 4px}.summary{font-size:13px;color:var(--muted);line-height:1.45;font-weight:750;margin-bottom:10px}
+.timeline{display:grid;gap:10px}.place{background:#fafafa;border:1px solid var(--line);border-radius:18px;padding:12px}.placeTop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.time{font-size:12px;color:var(--muted);font-weight:950}.prio{font-size:11px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:999px;padding:5px 8px;font-weight:950;white-space:nowrap}.name{font-size:16px;font-weight:1000;margin-top:4px}.memo{font-size:13px;color:var(--muted);line-height:1.45;font-weight:720;margin-top:4px}
+.btns{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:10px}.btns button,.phraseBtns button{border:1px solid #ddd;background:white;border-radius:14px;padding:10px 8px;font-weight:950}.btns .primary,.phraseBtns .primary{background:var(--accent);color:white;border-color:var(--accent)}
+.phrasePanel{display:none;margin-top:10px;border-top:1px dashed #d6d3d1;padding-top:10px}.phrasePanel.show{display:block}.phraseCard{background:white;border:1px solid var(--line);border-radius:16px;padding:11px;margin-top:8px}.phraseMeta{display:inline-block;background:var(--soft);border-radius:999px;padding:5px 8px;font-size:11px;color:#374151;font-weight:900}.sit{font-size:13px;color:var(--muted);font-weight:850;margin:8px 0 6px;line-height:1.35}.jp{font-size:20px;font-weight:1000;line-height:1.36}.pron{font-size:14px;font-weight:850;color:#374151;margin-top:5px}.ko{font-size:13px;color:var(--muted);line-height:1.4;margin-top:4px}.phraseBtns{display:grid;grid-template-columns:1fr 1fr 42px;gap:8px;margin-top:10px}.fav.on{background:#f59e0b!important;color:#111827!important;border-color:#f59e0b!important}
+.modal{display:none;position:fixed;inset:0;background:rgba(17,24,39,.72);z-index:20;align-items:center;justify-content:center;padding:16px}.modal.show{display:flex}.box{background:white;border-radius:30px;padding:24px;text-align:center;max-width:720px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.35)}.mjp{font-size:clamp(32px,9vw,64px);font-weight:1000;line-height:1.22}.mpr{font-size:18px;font-weight:900;color:#374151}.mko{font-size:16px;color:var(--muted);font-weight:800}.modalBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.modalBtns button{border:1px solid #ddd;border-radius:16px;min-height:48px;font-weight:950;background:white}.modalBtns .primary{background:var(--accent);color:white;border-color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(15px);opacity:0;background:var(--ink);color:white;padding:11px 15px;border-radius:999px;font-weight:900;transition:.2s;z-index:60}.toast.show{opacity:1;transform:translateX(-50%)}.empty{background:white;border:1px dashed #d6d3d1;border-radius:18px;padding:18px;text-align:center;color:var(--muted);font-weight:850}
+.geminiFab{position:fixed;right:16px;bottom:18px;width:54px;height:54px;border-radius:999px;border:0;background:white;color:#111827;box-shadow:0 14px 34px rgba(17,24,39,.28);z-index:30;font-size:22px;font-weight:1000;display:flex;align-items:center;justify-content:center;padding:11px}
+
+.geminiIcon{width:32px;height:32px;display:block}
+.geminiFab.on{background:#eef2ff}
+.geminiDrawer{position:fixed;right:0;top:0;height:100dvh;width:min(390px,92vw);background:white;box-shadow:-18px 0 50px rgba(17,24,39,.22);z-index:29;transform:translateX(105%);transition:transform .22s ease;border-left:1px solid var(--line);display:flex;flex-direction:column}
+.geminiDrawer.show{transform:translateX(0)}
+.geminiHead{padding:18px 18px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.geminiHead strong{font-size:17px}.geminiHead button{border:1px solid #ddd;background:white;border-radius:12px;padding:8px 10px;font-weight:900}
+.geminiBody{padding:14px;overflow:auto;display:grid;gap:10px}
+.geminiNote{background:#f5f3ff;border:1px solid #ddd6fe;color:#312e81;border-radius:16px;padding:11px;font-size:12px;line-height:1.45;font-weight:800}
+.geminiBody textarea{width:100%;min-height:150px;resize:vertical;border:1px solid #ddd;border-radius:16px;padding:12px;font-size:15px;font-family:inherit;line-height:1.45}
+.geminiActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.geminiActions button{border:1px solid #ddd;background:white;border-radius:14px;padding:11px 8px;font-weight:950}.geminiActions .primary{background:#111827;color:white;border-color:#111827}
+@media(min-width:900px){.geminiFab{right:24px;bottom:24px}.geminiDrawer{width:420px}}
+
+
+/* Simplified Gemini helper panel */
+.geminiFab{position:fixed;right:16px;bottom:18px;width:54px;height:54px;border-radius:999px;border:0;background:white;color:#111827;box-shadow:0 14px 34px rgba(17,24,39,.28);z-index:30;font-size:22px;font-weight:1000;display:flex;align-items:center;justify-content:center;padding:11px}
+.geminiFab.on{background:#eef2ff}
+.geminiIcon{width:32px;height:32px;display:block}
+.geminiDrawer{position:fixed;right:0;top:0;height:100dvh;width:min(390px,92vw);background:white;box-shadow:-18px 0 50px rgba(17,24,39,.22);z-index:29;transform:translateX(105%);transition:transform .22s ease;border-left:1px solid var(--line);display:flex;flex-direction:column}
+.geminiDrawer.show{transform:translateX(0)}
+.geminiHead{padding:18px 18px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.geminiHead strong{font-size:17px}.geminiHead button{border:1px solid #ddd;background:white;border-radius:12px;padding:8px 10px;font-weight:900}
+.geminiBody{padding:14px;overflow:auto;display:grid;gap:10px}
+.geminiNote{background:#f5f3ff;border:1px solid #ddd6fe;color:#312e81;border-radius:16px;padding:11px;font-size:12px;line-height:1.45;font-weight:800}
+.geminiAskRow{display:grid;grid-template-columns:1fr 48px;gap:8px;align-items:end}
+.geminiBody textarea{width:100%;min-height:150px;resize:vertical;border:1px solid #ddd;border-radius:16px;padding:12px;font-size:15px;font-family:inherit;line-height:1.45}
+.geminiSend{height:48px;border:0;border-radius:16px;background:#111827;color:white;font-size:22px;font-weight:1000}
+.geminiMiniActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.geminiMiniActions button{border:1px solid #ddd;background:white;border-radius:14px;padding:10px 8px;font-weight:950}
+@media(min-width:900px){.geminiFab{right:24px;bottom:24px}.geminiDrawer{width:420px}}
+
+
+.listenQuickBtn{border:1px solid #bfdbfe!important;background:#eff6ff!important;color:#1e3a8a!important;border-radius:14px!important;padding:12px 10px!important;font-weight:1000!important}
+.listenQuickHint{font-size:11px;color:#64748b;line-height:1.45;margin-top:-4px;font-weight:750}
+
+
+.geminiSend{text-decoration:none;display:flex;align-items:center;justify-content:center}
+
+
+.exitOverlay{display:none;position:fixed;inset:0;background:#111827;color:white;z-index:9999;align-items:center;justify-content:center;text-align:center;padding:24px}
+.exitOverlay.show{display:flex}
+.exitBox{max-width:420px}
+.exitBox h2{font-size:24px;margin:0 0 10px;color:white}
+.exitBox p{font-size:14px;line-height:1.6;color:#d1d5db;margin:0 0 16px}
+.exitBox button{border:1px solid rgba(255,255,255,.25);background:white;color:#111827;border-radius:16px;padding:12px 16px;font-weight:950}
+
+
+/* Floating translator button replacing Gemini helper */
+.translateFab{position:fixed;right:16px;bottom:18px;width:58px;height:58px;border-radius:999px;border:0;background:#111827;color:white;box-shadow:0 14px 34px rgba(17,24,39,.28);z-index:40;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.translateFabIcon{font-size:22px;font-weight:1000;line-height:1}
+@media(min-width:900px){.translateFab{right:24px;bottom:24px}}
+
+</style>
+</head>
+<body>
+<header>
+<h1>일본여행 3박 4일</h1>
+<div class="sub">상단은 작게, 회화는 각 일정 카드 아래에서 펼쳐보기</div>
+<div class="topbar"><input id="q" placeholder="멘코보, 얏짱, 지하철, 사기리다이, 공항 검색"><button id="resetBtn">초기화</button></div>
+<div class="daybar" id="daybar"></div>
+</header>
+<main>
+<section class="chromeHint" id="chromeHint">
+  카톡 안에서 음성 재생이 안 되면 Chrome에서 열어주세요.
+  <div class="row"><button id="copyPageUrl">URL 복사</button><button class="primary" id="openChrome">Chrome 열기</button></div>
+</section>
+<section class="quick">
+  <small>가장 먼저 보여주기</small>
+  <div class="jp">日本語があまりできません。これを見てください。</div>
+  <div class="ko">니혼고가 아마리 데키마셍. 코레오 미테 쿠다사이.<br>일본어를 잘 못합니다. 이것을 봐주세요.</div>
+</section>
+<div class="sectionHead"><h2>일정표</h2><div class="count" id="count"></div></div>
+<section id="schedule"></section>
+</main>
+<div class="modal" id="modal">
+  <div class="box">
+    <div id="msit" class="sit"></div>
+    <div id="mjp" class="mjp"></div>
+    <div id="mpr" class="mpr"></div>
+    <div id="mko" class="mko"></div>
+    <div class="modalBtns"><button id="speakModalBtn">번역기 열기</button><button class="primary" id="closeModalBtn">닫기</button></div>
+  </div>
+</div>
+
+
+
+<a class="translateFab" id="translateFab" href="https://translate.google.com/?sl=ja&tl=ko&op=translate" target="trip_google_translate_tab" aria-label="번역기 바로 열기">
+  <span class="translateFabIcon">訳</span>
+</a>
+
+
+
+
+<div class="exitOverlay" id="exitOverlay">
+  <div class="exitBox">
+    <h2>여행 페이지 종료</h2>
+    <p>뒤로가기를 3번 눌러 종료 화면으로 전환되었습니다.<br>모바일 브라우저에서는 웹페이지가 탭을 강제로 닫을 수 없어서, 필요하면 브라우저에서 탭을 직접 닫아주세요.</p>
+    <button id="resumeTripBtn">여행 페이지로 돌아가기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">복사했습니다</div>
+<script>
+const itinerary = [{"day": "1일차", "title": "후쿠오카 도착 · 하카타/다이묘 · 나카스 저녁", "summary": "공항 도착 후 시내 이동, 점심 멘코보 나카, 호텔/짐 처리, 저녁 야키니쿠 얏짱 나카스점", "items": [{"time": "도착 후", "name": "후쿠오카 공항 도착", "memo": "입국심사, 수하물 수령, 지하철/버스/택시 이동 준비", "place": "Fukuoka Airport International Terminal", "priority": "필수", "phraseTags": ["공항", "입국", "관광", "3박4일", "지하철", "공항선", "하카타", "교통", "표", "IC카드"]}, {"time": "이동", "name": "공항 → 하카타/시내 이동", "memo": "지하철 이용 가능성 고려. 하카타역, 텐진·다이묘 방향 이동 회화 포함", "place": "Hakata Station, Fukuoka", "priority": "필수", "phraseTags": ["하카타", "교통", "지하철", "공항선", "승강장", "방향", "환승", "텐진", "다이묘"]}, {"time": "점심", "name": "멘코보 나카", "memo": "주소: 2 Chome-11-10 Daimyo, Chuo Ward, Fukuoka, 810-0041 일본", "place": "2 Chome-11-10 Daimyo, Chuo Ward, Fukuoka, 810-0041 Japan", "priority": "확정", "phraseTags": ["멘코보", "나카", "다이묘", "점심", "식당", "메뉴", "추천", "주소", "텐진", "지하철", "도보"]}, {"time": "오후", "name": "호텔 체크인 또는 짐 보관", "memo": "체크인 전이면 짐 보관 먼저. 지하철 이동 후 호텔 방향 확인 가능", "place": "Fukuoka hotel", "priority": "필수", "phraseTags": ["호텔", "체크인", "짐", "보관", "와이파이", "지하철", "역", "출구"]}, {"time": "저녁", "name": "야키니쿠 얏짱 나카스점", "memo": "나카스 지역 저녁 식사. 지하철/도보/택시 이동 상황 대비", "place": "焼肉やっちゃん 中洲店 Fukuoka", "priority": "확정", "phraseTags": ["야키니쿠", "얏짱", "나카스", "저녁", "식당", "예약", "고기", "주문", "지하철", "나카스카와바타", "도보"]}]}, {"day": "2일차", "title": "후쿠오카/근교 관광 · 식당/카페 · 이동", "summary": "세부 장소 미확정. 관광지 이동, 식당/카페, 사진 요청, 결제, 지하철 이동 회화 중심", "items": [{"time": "오전", "name": "관광지 이동", "memo": "지하철·버스·도보 이동 가능성 대비. 목적지 방향과 환승 확인", "place": "Fukuoka sightseeing", "priority": "미확정", "phraseTags": ["길찾기", "교통", "도보", "방향", "시간", "지하철", "환승", "노선", "출구"]}, {"time": "관광 중", "name": "입장·사진·화장실 확인", "memo": "입장 가능 여부, 입장료, 사진 요청, 화장실 위치 확인", "place": "Fukuoka sightseeing", "priority": "필수", "phraseTags": ["관광", "입장", "사진", "화장실", "역", "출구"]}, {"time": "식사", "name": "식당/카페 이용", "memo": "추천 메뉴, 주문, 물 요청, 카드 결제, 계산 회화 준비", "place": "Fukuoka restaurant cafe", "priority": "필수", "phraseTags": ["식당", "카페", "메뉴", "추천", "주문", "계산", "카드"]}, {"time": "저녁/복귀", "name": "숙소 복귀 또는 야간 이동", "memo": "지하철 막차/방향/출구 확인, 택시 이동 상황 대비", "place": "Fukuoka hotel", "priority": "보조", "phraseTags": ["택시", "숙소", "호텔", "길찾기", "교통", "지하철", "막차", "방향"]}]}, {"day": "3일차", "title": "유후인 · 사기리다이 전망대 · 하카타 이동", "summary": "야스하 호텔 출발, 다케모토, 사기리다이 전망대, 유후인 버스센터, 13시 하카타행 고속버스, 하카타 도착 후 APA 호텔 짐 처리", "items": [{"time": "아침", "name": "야스하 호텔 체크아웃·짐 정리", "memo": "체크아웃 후 짐을 맡길지, 바로 들고 이동할지 현장 확인 필요", "place": "Yasuha Hotel Yufuin", "priority": "필수", "phraseTags": ["체크아웃", "호텔", "짐", "보관", "찾기"]}, {"time": "09:00", "name": "야스하 호텔 출발", "memo": "오전 9시 출발 계획. 다케모토 방향으로 이동", "place": "Yufuin Yasuha to Takemoto", "priority": "계획", "phraseTags": ["다케모토", "길찾기", "교통", "도보"]}, {"time": "오전", "name": "다케모토까지 도보 이동", "memo": "사기리다이 전망대행 버스 탑승 전 지점으로 이동", "place": "岳本 Yufuin", "priority": "계획", "phraseTags": ["다케모토", "도보", "길찾기", "방향"]}, {"time": "오전", "name": "사기리다이 전망대행 버스 확인", "memo": "이 버스가 사기리다이 전망대 방향인지 반드시 확인", "place": "狭霧台展望台", "priority": "필수", "phraseTags": ["사기리다이", "전망대", "버스", "확인"]}, {"time": "관광", "name": "사기리다이 전망대 관광", "memo": "전망대 관광, 사진, 복귀 버스 시간 확인", "place": "狭霧台展望台", "priority": "계획", "phraseTags": ["사기리다이", "전망대", "관광", "사진", "입장"]}, {"time": "복귀", "name": "다케모토 복귀", "memo": "전망대 관광 후 다시 다케모토 방향 복귀", "place": "岳本 Yufuin", "priority": "계획", "phraseTags": ["다케모토", "복귀", "버스", "길찾기"]}, {"time": "이동 전", "name": "야스하 호텔에서 짐 찾기", "memo": "맡겨둔 짐이 있다면 회수. 짐 보관 여부는 현장에서 최종 확인", "place": "Yasuha Hotel Yufuin", "priority": "필수", "phraseTags": ["호텔", "짐", "찾기", "보관"]}, {"time": "버스 전", "name": "유후인 에키마에 버스센터 이동", "memo": "하카타행 고속버스 탑승 전 버스센터 도착", "place": "由布院駅前バスセンター", "priority": "필수", "phraseTags": ["유후인", "버스센터", "이동", "하카타행"]}, {"time": "13:00", "name": "하카타행 고속버스 탑승", "memo": "13시 고속버스 탑승 계획. 예약 화면과 승강장 확인 필요", "place": "由布院駅前バスセンター to Hakata Bus Terminal", "priority": "확정", "phraseTags": ["하카타행", "고속버스", "예약", "하카타", "짐"]}, {"time": "하카타 도착 후", "name": "APA 호텔 짐 보관/체크인 확인", "memo": "하카타 도착 후 움직이기 전 APA 호텔에 먼저 짐 보관 또는 체크인하는 흐름 우선 고려", "place": "APA Hotel Hakata Fukuoka", "priority": "확인필수", "phraseTags": ["APA", "호텔", "짐", "보관", "체크인", "하카타", "지하철", "역", "출구"]}]}, {"day": "4일차", "title": "귀국 · 후쿠오카 공항 · 국제선", "summary": "체크아웃, 짐 정리, 후쿠오카 공항 국제선 이동, 체크인·수하물·탑승구 확인", "items": [{"time": "출발 전", "name": "호텔 체크아웃·짐 정리", "memo": "여권, 지갑, 항공권, 보조배터리, 수하물 확인", "place": "Fukuoka hotel", "priority": "필수", "phraseTags": ["체크아웃", "호텔", "짐", "여권", "분실"]}, {"time": "이동", "name": "후쿠오카 공항 이동", "memo": "지하철/택시/버스 중 실제 상황에 맞춰 공항·국제선 터미널 방향 확인", "place": "福岡空港 国際線ターミナル", "priority": "필수", "phraseTags": ["후쿠오카", "공항", "국제선", "교통", "택시", "지하철", "공항선", "환승"]}, {"time": "공항", "name": "체크인 카운터·수하물 위탁", "memo": "항공사 체크인 카운터 확인 후 수하물 위탁", "place": "Fukuoka Airport International Terminal", "priority": "필수", "phraseTags": ["공항", "체크인", "수하물", "짐"]}, {"time": "탑승 전", "name": "보안검색·탑승구 확인", "memo": "탑승구 위치, 탑승 시간, 면세품 수령 여부 확인", "place": "Fukuoka Airport International Terminal", "priority": "필수", "phraseTags": ["탑승구", "면세", "공항", "수령"]}]}];
+const phrases = [{"id": "basic-01", "category": "기본", "situation": "일본어를 잘 못한다고 말할 때", "japanese": "日本語があまりできません。", "pronunciation": "니혼고가 아마리 데키마셍", "korean": "일본어를 잘 못합니다", "tags": ["기본", "도움", "보여주기"]}, {"id": "basic-02", "category": "기본", "situation": "화면을 보여주며 확인받을 때", "japanese": "これを見てください。", "pronunciation": "코레오 미테 쿠다사이", "korean": "이것을 봐주세요", "tags": ["기본", "보여주기", "확인"]}, {"id": "basic-03", "category": "기본", "situation": "이게 맞는지 확인할 때", "japanese": "これで合っていますか？", "pronunciation": "코레데 앗테이마스카?", "korean": "이게 맞나요?", "tags": ["확인", "예약", "길찾기"]}, {"id": "basic-04", "category": "기본", "situation": "천천히 말해달라고 할 때", "japanese": "ゆっくり話してください。", "pronunciation": "윳쿠리 하나시테 쿠다사이", "korean": "천천히 말해주세요", "tags": ["기본", "대화"]}, {"id": "basic-05", "category": "기본", "situation": "다시 말해달라고 할 때", "japanese": "もう一度お願いします。", "pronunciation": "모오 이치도 오네가이시마스", "korean": "다시 한 번 부탁드립니다", "tags": ["기본", "대화"]}, {"id": "basic-06", "category": "기본", "situation": "실례하거나 부를 때", "japanese": "すみません。", "pronunciation": "스미마셍", "korean": "실례합니다 / 죄송합니다", "tags": ["기본", "인사"]}, {"id": "basic-07", "category": "기본", "situation": "감사 인사를 할 때", "japanese": "ありがとうございます。", "pronunciation": "아리가토오 고자이마스", "korean": "감사합니다", "tags": ["기본", "인사"]}, {"id": "airport-01", "category": "공항/입국", "situation": "입국심사에서 관광 목적을 말할 때", "japanese": "観光で来ました。", "pronunciation": "칸코오데 키마시타", "korean": "관광하러 왔습니다", "tags": ["공항", "입국", "관광"]}, {"id": "airport-02", "category": "공항/입국", "situation": "4일간 머문다고 말할 때", "japanese": "4日間滞在します。", "pronunciation": "욧카칸 타이자이시마스", "korean": "4일간 머뭅니다", "tags": ["공항", "체류", "3박4일"]}, {"id": "airport-03", "category": "귀국/공항", "situation": "후쿠오카 공항에 가고 싶을 때", "japanese": "福岡空港に行きたいです。", "pronunciation": "후쿠오카 쿠우코오니 이키타이데스", "korean": "후쿠오카 공항에 가고 싶습니다", "tags": ["공항", "후쿠오카", "귀국", "교통"]}, {"id": "airport-04", "category": "귀국/공항", "situation": "국제선 터미널에 가고 싶을 때", "japanese": "国際線ターミナルに行きたいです。", "pronunciation": "코쿠사이센 타아미나루니 이키타이데스", "korean": "국제선 터미널에 가고 싶습니다", "tags": ["공항", "국제선"]}, {"id": "airport-05", "category": "귀국/공항", "situation": "체크인 카운터 위치를 물을 때", "japanese": "チェックインカウンターはどこですか？", "pronunciation": "체크인 카운타아와 도코데스카?", "korean": "체크인 카운터는 어디인가요?", "tags": ["공항", "체크인"]}, {"id": "airport-06", "category": "귀국/공항", "situation": "수하물 위탁을 할 때", "japanese": "荷物を預けたいです。", "pronunciation": "니모츠오 아즈케타이데스", "korean": "짐을 부치고 싶습니다", "tags": ["공항", "수하물", "짐"]}, {"id": "airport-07", "category": "귀국/공항", "situation": "탑승구 위치를 물을 때", "japanese": "搭乗口はどこですか？", "pronunciation": "토오죠오구치와 도코데스카?", "korean": "탑승구는 어디인가요?", "tags": ["공항", "탑승구"]}, {"id": "subway-01", "category": "지하철", "situation": "지하철 타는 곳을 물을 때", "japanese": "地下鉄の乗り場はどこですか？", "pronunciation": "치카테츠노 노리바와 도코데스카?", "korean": "지하철 타는 곳은 어디인가요?", "tags": ["지하철", "승강장", "교통", "노리바"]}, {"id": "subway-02", "category": "지하철", "situation": "이 지하철이 하카타역에 가는지 확인할 때", "japanese": "この地下鉄は博多駅に行きますか？", "pronunciation": "코노 치카테츠와 하카타에키니 이키마스카?", "korean": "이 지하철은 하카타역에 가나요?", "tags": ["지하철", "하카타", "공항선", "확인"]}, {"id": "subway-03", "category": "지하철", "situation": "공항선인지 확인할 때", "japanese": "これは空港線ですか？", "pronunciation": "코레와 쿠우코오센데스카?", "korean": "이건 공항선인가요?", "tags": ["지하철", "공항선", "공항", "확인"]}, {"id": "subway-04", "category": "지하철", "situation": "텐진·다이묘 방향으로 가는지 물을 때", "japanese": "天神・大名方面に行きますか？", "pronunciation": "텐진·다이묘 호오멘니 이키마스카?", "korean": "텐진·다이묘 방면으로 가나요?", "tags": ["지하철", "텐진", "다이묘", "방향"]}, {"id": "subway-05", "category": "지하철", "situation": "나카스카와바타역 방향인지 물을 때", "japanese": "中洲川端駅に行きますか？", "pronunciation": "나카스카와바타에키니 이키마스카?", "korean": "나카스카와바타역에 가나요?", "tags": ["지하철", "나카스카와바타", "나카스", "방향"]}, {"id": "subway-06", "category": "지하철", "situation": "어느 방향 승강장인지 물을 때", "japanese": "どちらのホームですか？", "pronunciation": "도치라노 호오무데스카?", "korean": "어느 쪽 승강장인가요?", "tags": ["지하철", "승강장", "방향", "홈"]}, {"id": "subway-07", "category": "지하철", "situation": "몇 번 출구로 나가야 하는지 물을 때", "japanese": "何番出口から出ればいいですか？", "pronunciation": "난반 데구치카라 데레바 이이데스카?", "korean": "몇 번 출구로 나가면 되나요?", "tags": ["지하철", "출구", "역", "길찾기"]}, {"id": "subway-08", "category": "지하철", "situation": "환승해야 하는지 물을 때", "japanese": "乗り換えが必要ですか？", "pronunciation": "노리카에가 히츠요오데스카?", "korean": "환승이 필요한가요?", "tags": ["지하철", "환승", "교통"]}, {"id": "subway-09", "category": "지하철", "situation": "표를 어디서 사는지 물을 때", "japanese": "切符はどこで買えますか？", "pronunciation": "킷푸와 도코데 카에마스카?", "korean": "표는 어디서 살 수 있나요?", "tags": ["지하철", "표", "교통"]}, {"id": "subway-10", "category": "지하철", "situation": "IC카드를 사용할 수 있는지 물을 때", "japanese": "ICカードは使えますか？", "pronunciation": "아이시이 카아도와 츠카에마스카?", "korean": "IC카드 사용할 수 있나요?", "tags": ["지하철", "IC카드", "결제"]}, {"id": "subway-11", "category": "지하철", "situation": "막차 시간을 물을 때", "japanese": "終電は何時ですか？", "pronunciation": "슈우덴와 난지데스카?", "korean": "막차는 몇 시인가요?", "tags": ["지하철", "막차", "시간"]}, {"id": "subway-12", "category": "지하철", "situation": "지하철역이 어디인지 물을 때", "japanese": "地下鉄の駅はどこですか？", "pronunciation": "치카테츠노 에키와 도코데스카?", "korean": "지하철역은 어디인가요?", "tags": ["지하철", "역", "길찾기"]}, {"id": "traffic-01", "category": "교통", "situation": "하카타역에 가고 싶을 때", "japanese": "博多駅に行きたいです。", "pronunciation": "하카타에키니 이키타이데스", "korean": "하카타역에 가고 싶습니다", "tags": ["하카타", "교통", "지하철"]}, {"id": "traffic-02", "category": "교통", "situation": "버스 타는 곳을 물을 때", "japanese": "バス乗り場はどこですか？", "pronunciation": "바스 노리바와 도코데스카?", "korean": "버스 타는 곳은 어디인가요?", "tags": ["버스", "교통", "승강장"]}, {"id": "traffic-03", "category": "교통", "situation": "이 방향이 맞는지 물을 때", "japanese": "この方向で合っていますか？", "pronunciation": "코노 호오코오데 앗테이마스카?", "korean": "이 방향이 맞나요?", "tags": ["방향", "길찾기", "확인", "교통"]}, {"id": "traffic-04", "category": "교통", "situation": "걸어서 갈 수 있는지 물을 때", "japanese": "歩いて行けますか？", "pronunciation": "아루이테 이케마스카?", "korean": "걸어서 갈 수 있나요?", "tags": ["도보", "길찾기", "교통"]}, {"id": "traffic-05", "category": "교통", "situation": "얼마나 걸리는지 물을 때", "japanese": "どのくらいかかりますか？", "pronunciation": "도노쿠라이 카카리마스카?", "korean": "얼마나 걸리나요?", "tags": ["시간", "이동", "교통"]}, {"id": "hotel-01", "category": "호텔", "situation": "호텔 체크인을 요청할 때", "japanese": "チェックインをお願いします。", "pronunciation": "체크인오 오네가이시마스", "korean": "체크인 부탁드립니다", "tags": ["호텔", "체크인"]}, {"id": "hotel-02", "category": "호텔", "situation": "체크인 전에 짐을 맡길 때", "japanese": "チェックイン前に荷物を預けられますか？", "pronunciation": "체크인 마에니 니모츠오 아즈케라레마스카?", "korean": "체크인 전에 짐을 맡길 수 있나요?", "tags": ["호텔", "짐", "보관"]}, {"id": "hotel-03", "category": "호텔", "situation": "체크아웃 후 짐을 맡길 때", "japanese": "チェックアウト後に荷物を預けられますか？", "pronunciation": "체크아우토 고니 니모츠오 아즈케라레마스카?", "korean": "체크아웃 후 짐을 맡길 수 있나요?", "tags": ["호텔", "체크아웃", "짐", "보관"]}, {"id": "hotel-04", "category": "호텔", "situation": "맡긴 짐을 찾을 때", "japanese": "預けた荷物を受け取りたいです。", "pronunciation": "아즈케타 니모츠오 우케토리타이데스", "korean": "맡긴 짐을 찾고 싶습니다", "tags": ["호텔", "짐", "찾기"]}, {"id": "hotel-05", "category": "호텔", "situation": "몇 시까지 짐 보관 가능한지 물을 때", "japanese": "何時まで預けられますか？", "pronunciation": "난지마데 아즈케라레마스카?", "korean": "몇 시까지 맡길 수 있나요?", "tags": ["호텔", "짐", "시간"]}, {"id": "hotel-06", "category": "호텔", "situation": "APA 호텔에 먼저 짐을 맡기고 싶을 때", "japanese": "先に荷物を預けたいです。", "pronunciation": "사키니 니모츠오 아즈케타이데스", "korean": "먼저 짐을 맡기고 싶습니다", "tags": ["APA", "호텔", "짐", "보관"]}, {"id": "food-01", "category": "식당/카페", "situation": "2명이라고 말할 때", "japanese": "2人です。", "pronunciation": "후타리데스", "korean": "2명입니다", "tags": ["식당", "인원"]}, {"id": "food-02", "category": "식당/카페", "situation": "메뉴판을 요청할 때", "japanese": "メニューをお願いします。", "pronunciation": "메뉴우오 오네가이시마스", "korean": "메뉴 주세요", "tags": ["식당", "메뉴"]}, {"id": "food-03", "category": "식당/카페", "situation": "추천 메뉴를 물을 때", "japanese": "おすすめは何ですか？", "pronunciation": "오스스메와 난데스카?", "korean": "추천 메뉴가 뭔가요?", "tags": ["식당", "추천", "메뉴"]}, {"id": "food-04", "category": "식당/카페", "situation": "이 메뉴를 주문할 때", "japanese": "これをください。", "pronunciation": "코레오 쿠다사이", "korean": "이거 주세요", "tags": ["식당", "주문"]}, {"id": "food-05", "category": "식당/카페", "situation": "물을 요청할 때", "japanese": "お水をください。", "pronunciation": "오미즈오 쿠다사이", "korean": "물 주세요", "tags": ["식당", "물"]}, {"id": "food-06", "category": "식당/카페", "situation": "계산을 요청할 때", "japanese": "お会計をお願いします。", "pronunciation": "오카이케이오 오네가이시마스", "korean": "계산 부탁드립니다", "tags": ["식당", "계산"]}, {"id": "menkobo-01", "category": "점심/멘코보 나카", "situation": "멘코보 나카에 가고 싶을 때", "japanese": "メンコボ ナカに行きたいです。", "pronunciation": "멘코보 나카니 이키타이데스", "korean": "멘코보 나카에 가고 싶습니다", "tags": ["멘코보", "나카", "다이묘", "점심"]}, {"id": "menkobo-02", "category": "점심/멘코보 나카", "situation": "멘코보 나카 주소를 보여주며 이동할 때", "japanese": "この住所までお願いします。2 Chome-11-10 Daimyo, Chuo Ward, Fukuoka, 810-0041", "pronunciation": "코노 주쇼마데 오네가이시마스", "korean": "이 주소까지 부탁드립니다. 2 Chome-11-10 Daimyo, Chuo Ward, Fukuoka, 810-0041", "tags": ["멘코보", "나카", "주소", "택시", "다이묘"]}, {"id": "yakiniku-01", "category": "저녁/야키니쿠 얏짱 나카스점", "situation": "야키니쿠 얏짱 나카스점에 가고 싶을 때", "japanese": "焼肉やっちゃん 中洲店に行きたいです。", "pronunciation": "야키니쿠 얏짱 나카스텐니 이키타이데스", "korean": "야키니쿠 얏짱 나카스점에 가고 싶습니다", "tags": ["야키니쿠", "얏짱", "나카스", "저녁"]}, {"id": "yakiniku-02", "category": "저녁/야키니쿠 얏짱 나카스점", "situation": "예약했다고 말할 때", "japanese": "予約しています。", "pronunciation": "요야쿠시테이마스", "korean": "예약했습니다", "tags": ["예약", "식당", "얏짱"]}, {"id": "yakiniku-03", "category": "저녁/야키니쿠 얏짱 나카스점", "situation": "예약 없이 자리 있는지 물을 때", "japanese": "予約していませんが、席はありますか？", "pronunciation": "요야쿠시테이마셍가, 세키와 아리마스카?", "korean": "예약은 안 했는데, 자리 있나요?", "tags": ["식당", "자리", "얏짱"]}, {"id": "yakiniku-04", "category": "저녁/야키니쿠 얏짱 나카스점", "situation": "고기 추천 부위를 물을 때", "japanese": "おすすめのお肉は何ですか？", "pronunciation": "오스스메노 오니쿠와 난데스카?", "korean": "추천 고기는 무엇인가요?", "tags": ["야키니쿠", "고기", "추천"]}, {"id": "yakiniku-05", "category": "저녁/야키니쿠 얏짱 나카스점", "situation": "이 고기를 주문할 때", "japanese": "このお肉をください。", "pronunciation": "코노 오니쿠오 쿠다사이", "korean": "이 고기 주세요", "tags": ["야키니쿠", "고기", "주문"]}, {"id": "yakiniku-06", "category": "저녁/야키니쿠 얏짱 나카스점", "situation": "밥을 주문할 때", "japanese": "ご飯をください。", "pronunciation": "고항오 쿠다사이", "korean": "밥 주세요", "tags": ["야키니쿠", "밥"]}, {"id": "tour-01", "category": "관광", "situation": "관광지에 들어갈 수 있는지 물을 때", "japanese": "ここは入れますか？", "pronunciation": "코코와 하이레마스카?", "korean": "여기 들어갈 수 있나요?", "tags": ["관광", "입장"]}, {"id": "tour-02", "category": "관광", "situation": "입장료를 물을 때", "japanese": "入場料はいくらですか？", "pronunciation": "뉴우죠오료오와 이쿠라데스카?", "korean": "입장료는 얼마인가요?", "tags": ["관광", "가격"]}, {"id": "tour-03", "category": "관광", "situation": "사진 촬영 가능 여부를 물을 때", "japanese": "写真を撮ってもいいですか？", "pronunciation": "샤신오 톳테모 이이데스카?", "korean": "사진 찍어도 되나요?", "tags": ["사진", "관광"]}, {"id": "tour-04", "category": "관광", "situation": "사진을 부탁할 때", "japanese": "写真を撮ってもらえますか？", "pronunciation": "샤신오 톳테 모라에마스카?", "korean": "사진 찍어주실 수 있나요?", "tags": ["사진", "관광"]}, {"id": "yufuin-01", "category": "관광/사기리다이", "situation": "사기리다이 전망대에 가고 싶을 때", "japanese": "狭霧台展望台に行きたいです。", "pronunciation": "사기리다이 텐보다이니 이키타이데스", "korean": "사기리다이 전망대에 가고 싶습니다", "tags": ["사기리다이", "전망대", "유후인"]}, {"id": "yufuin-02", "category": "관광/사기리다이", "situation": "다케모토에 가고 싶을 때", "japanese": "岳本に行きたいです。", "pronunciation": "다케모토니 이키타이데스", "korean": "다케모토에 가고 싶습니다", "tags": ["다케모토", "유후인"]}, {"id": "yufuin-03", "category": "버스", "situation": "사기리다이 전망대 가는 버스가 있는지 물을 때", "japanese": "狭霧台展望台行きのバスはありますか？", "pronunciation": "사기리다이 텐보다이 이키노 바스와 아리마스카?", "korean": "사기리다이 전망대 가는 버스가 있나요?", "tags": ["버스", "사기리다이", "전망대"]}, {"id": "yufuin-04", "category": "버스", "situation": "이 버스로 사기리다이 전망대에 가는지 확인할 때", "japanese": "このバスで狭霧台展望台に行けますか？", "pronunciation": "코노 바스데 사기리다이 텐보다이니 이케마스카?", "korean": "이 버스로 사기리다이 전망대에 갈 수 있나요?", "tags": ["버스", "사기리다이", "확인"]}, {"id": "yufuin-05", "category": "버스", "situation": "유후인역 앞 버스센터에 가고 싶을 때", "japanese": "由布院駅前バスセンターに行きたいです。", "pronunciation": "유후인 에키마에 바스센타아니 이키타이데스", "korean": "유후인역 앞 버스센터에 가고 싶습니다", "tags": ["유후인", "버스센터", "이동"]}, {"id": "yufuin-06", "category": "버스", "situation": "하카타행 고속버스를 예약했다고 말할 때", "japanese": "博多行きの高速バスを予約しています。", "pronunciation": "하카타 이키노 코오소쿠바스오 요야쿠시테이마스", "korean": "하카타행 고속버스를 예약했습니다", "tags": ["하카타행", "고속버스", "예약", "하카타"]}, {"id": "yufuin-07", "category": "버스", "situation": "이 버스가 하카타행인지 확인할 때", "japanese": "このバスは博多行きですか？", "pronunciation": "코노 바스와 하카타 이키데스카?", "korean": "이 버스는 하카타행인가요?", "tags": ["하카타행", "버스", "확인"]}, {"id": "yufuin-08", "category": "버스", "situation": "짐을 버스에 실어도 되는지 물을 때", "japanese": "荷物を預けてもいいですか？", "pronunciation": "니모츠오 아즈케테모 이이데스카?", "korean": "짐을 맡겨도 되나요?", "tags": ["버스", "짐", "보관"]}, {"id": "store-01", "category": "편의점", "situation": "봉투를 요청할 때", "japanese": "袋をお願いします。", "pronunciation": "후쿠로오 오네가이시마스", "korean": "봉투 주세요", "tags": ["편의점", "봉투"]}, {"id": "store-02", "category": "편의점", "situation": "음식을 데워달라고 할 때", "japanese": "温めてください。", "pronunciation": "아타타메테 쿠다사이", "korean": "데워주세요", "tags": ["편의점", "도시락"]}, {"id": "pay-01", "category": "결제", "situation": "카드 결제가 가능한지 물을 때", "japanese": "カードは使えますか？", "pronunciation": "카아도와 츠카에마스카?", "korean": "카드 사용할 수 있나요?", "tags": ["카드", "결제"]}, {"id": "pay-02", "category": "결제", "situation": "카드로 결제한다고 말할 때", "japanese": "カードでお願いします。", "pronunciation": "카아도데 오네가이시마스", "korean": "카드로 결제할게요", "tags": ["카드", "결제"]}, {"id": "taxi-01", "category": "택시", "situation": "지도에 표시된 장소까지 가달라고 할 때", "japanese": "ここまでお願いします。", "pronunciation": "코코마데 오네가이시마스", "korean": "여기까지 부탁드립니다", "tags": ["택시", "지도"]}, {"id": "taxi-02", "category": "택시", "situation": "이 주소까지 가달라고 할 때", "japanese": "この住所までお願いします。", "pronunciation": "코노 주쇼마데 오네가이시마스", "korean": "이 주소까지 부탁드립니다", "tags": ["택시", "주소"]}, {"id": "lost-01", "category": "길 잃음", "situation": "길을 잃었을 때", "japanese": "道に迷いました。", "pronunciation": "미치니 마요이마시타", "korean": "길을 잃었습니다", "tags": ["길찾기", "도움"]}, {"id": "toilet-01", "category": "화장실", "situation": "화장실 위치를 물을 때", "japanese": "トイレはどこですか？", "pronunciation": "토이레와 도코데스카?", "korean": "화장실은 어디인가요?", "tags": ["화장실"]}, {"id": "health-01", "category": "건강", "situation": "몸이 안 좋을 때", "japanese": "具合が悪いです。", "pronunciation": "구아이와 와루이데스", "korean": "몸이 안 좋습니다", "tags": ["건강", "병원"]}, {"id": "urgent-01", "category": "긴급상황", "situation": "도움이 필요할 때", "japanese": "助けてください。", "pronunciation": "타스케테 쿠다사이", "korean": "도와주세요", "tags": ["긴급", "도움"]}, {"id": "urgent-02", "category": "분실/긴급상황", "situation": "여권을 잃어버렸을 때", "japanese": "パスポートをなくしました。", "pronunciation": "파스포오토오 나쿠시마시타", "korean": "여권을 잃어버렸습니다", "tags": ["여권", "분실"]}, {"id": "urgent-03", "category": "분실/긴급상황", "situation": "지갑을 잃어버렸을 때", "japanese": "財布をなくしました。", "pronunciation": "사이후오 나쿠시마시타", "korean": "지갑을 잃어버렸습니다", "tags": ["지갑", "분실"]}, {"id": "phone-01", "category": "충전/휴대폰", "situation": "휴대폰 충전을 요청할 때", "japanese": "充電できますか？", "pronunciation": "주우덴 데키마스카?", "korean": "충전할 수 있나요?", "tags": ["충전", "휴대폰"]}];
+let selectedDay = "전체";
+let opened = new Set();
+let current = null;
+let favs = new Set(JSON.parse(localStorage.getItem("jpTripFavCompact.v1") || "[]"));
+
+const daybar = document.getElementById("daybar");
+const schedule = document.getElementById("schedule");
+const q = document.getElementById("q");
+const toast = document.getElementById("toast");
+const modal = document.getElementById("modal");
+
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function enc(s){return encodeURIComponent(s || "")}
+function phraseKey(p){return p.id}
+function showToast(t){toast.textContent=t;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),1200)}
+async function copyText(t){try{await navigator.clipboard.writeText(t);showToast("복사했습니다")}catch(e){alert("복사가 지원되지 않는 환경입니다.")}}
+function mapSearch(place){return `https://www.google.com/maps/search/?api=1&query=${enc(place)}`}
+function mapDir(place){return `https://www.google.com/maps/dir/?api=1&destination=${enc(place)}`}
+/*
+  외부 서비스 탭 재사용 모드:
+  여행 프로그램은 그대로 두고, 구글 번역기/Gemini는 각각 새 탭으로 열되
+  같은 target 이름을 사용해 가능한 경우 기존 탭을 재사용합니다.
+*/
+function googleTranslateUrl(text){
+  return `https://translate.google.com/?sl=ja&tl=ko&text=${enc(text || "")}&op=translate`;
+}
+
+function openNamedExternalTab(url, targetName){
+  const w = window.open(url, targetName);
+  if(w) w.focus();
+  return w;
+}
+
+function openGoogleTranslateVoice(p){
+  if(!p) return;
+  openNamedExternalTab(googleTranslateUrl(p.japanese), "trip_google_translate_tab");
+}
+
+/* 기존 함수명 유지: 번역기 열기 버튼은 구글 번역기 전용 탭을 재사용합니다. */
+function speak(){
+  openGoogleTranslateVoice(current);
+}
+
+function openListenTranslate(){
+  /*
+    상대방 말 번역 바로 열기:
+    구글 번역기 전용 탭을 재사용합니다.
+    열린 뒤 마이크 버튼은 직접 한 번 눌러야 합니다.
+  */
+  openNamedExternalTab("https://translate.google.com/?sl=ja&tl=ko&op=translate", "trip_google_translate_tab");
+}
+
+function fallbackCopyFromTextArea(el){
+  try{
+    el.focus();
+    el.select();
+    el.setSelectionRange(0, el.value.length);
+    return document.execCommand("copy");
+  }catch(e){
+    return false;
+  }
+}
+
+function syncCopyGeminiText(text){
+  const input = document.getElementById("geminiQuestion");
+  if(!input) return false;
+
+  try{
+    input.value = text;
+    input.focus();
+    input.select();
+    input.setSelectionRange(0, input.value.length);
+    return document.execCommand("copy");
+  }catch(e){
+    return false;
+  }
+}
+
+async function copyGeminiPrompt(text){
+  const input = document.getElementById("geminiQuestion");
+
+  if(input && syncCopyGeminiText(text)){
+    showToast("질문을 복사했습니다");
+    return true;
+  }
+
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(text);
+      showToast("질문을 복사했습니다");
+      return true;
+    }
+  }catch(e){}
+
+  showToast("Gemini가 열리면 직접 붙여넣어 주세요");
+  return false;
+}
+
+function openGeminiReusableTab(){
+  openNamedExternalTab("https://gemini.google.com/app", "trip_gemini_tab");
+}
+
+function openGeminiSameWindow(){
+  openGeminiReusableTab();
+}
+
+
+function drawDays(){
+  const days = ["전체", ...itinerary.map(d=>d.day)];
+  daybar.innerHTML = days.map(d=>`<button class="${d===selectedDay?"active":""}" data-day="${esc(d)}">${esc(d)}</button>`).join("");
+}
+
+function scorePhrase(item, p){
+  const tags = item.phraseTags || [];
+  const all = [p.category, p.situation, p.japanese, p.korean, ...(p.tags||[])].join(" ");
+  let score = 0;
+  tags.forEach(t => { if(all.includes(t)) score += 2; });
+  if(p.category === "기본") score += 1;
+  return score;
+}
+
+function getPhrases(item){
+  const ranked = phrases
+    .map(p => ({p, score: scorePhrase(item, p)}))
+    .filter(x => x.score > 0)
+    .sort((a,b) => b.score - a.score);
+  const unique = [];
+  const seen = new Set();
+  ranked.forEach(x => {
+    if(!seen.has(x.p.id)){
+      seen.add(x.p.id);
+      unique.push(x.p);
+    }
+  });
+  return unique.slice(0, 8);
+}
+
+function filterDays(){
+  const keyword = q.value.trim().toLowerCase();
+  let days = itinerary.filter(d => selectedDay === "전체" || d.day === selectedDay);
+  if(!keyword) return days;
+  return days.map(d => {
+    const dayHit = [d.day, d.title, d.summary].join(" ").toLowerCase().includes(keyword);
+    const items = d.items.filter(item => [item.time,item.name,item.memo,item.place,item.priority,...(item.phraseTags||[])].join(" ").toLowerCase().includes(keyword));
+    return dayHit ? d : {...d, items};
+  }).filter(d => [d.day,d.title,d.summary].join(" ").toLowerCase().includes(keyword) || d.items.length);
+}
+
+function render(){
+  drawDays();
+  const days = filterDays();
+  document.getElementById("count").textContent = days.reduce((n,d)=>n+d.items.length,0) + "개 일정";
+  if(!days.length){
+    schedule.innerHTML = `<div class="empty">검색 결과가 없습니다.</div>`;
+    return;
+  }
+  schedule.innerHTML = days.map(day => `
+    <article class="dayCard">
+      <span class="badge">${esc(day.day)}</span>
+      <div class="dayTitle">${esc(day.title)}</div>
+      <div class="summary">${esc(day.summary)}</div>
+      <div class="timeline">
+        ${day.items.map((item, idx) => renderItem(day.day, item, idx)).join("")}
+      </div>
+    </article>
+  `).join("");
+}
+
+function itemId(day, item, idx){return `${day}-${idx}-${item.name}`}
+
+function renderItem(day, item, idx){
+  const id = itemId(day, item, idx);
+  const isOpen = opened.has(id);
+  const related = getPhrases(item);
+  return `
+    <div class="place">
+      <div class="placeTop">
+        <div>
+          <div class="time">${esc(item.time)}</div>
+          <div class="name">${esc(item.name)}</div>
+        </div>
+        <span class="prio">${esc(item.priority)}</span>
+      </div>
+      <div class="memo">${esc(item.memo)}</div>
+      <div class="btns">
+        <button class="primary" data-toggle="${esc(id)}">${isOpen ? "회화 닫기" : `회화 ${related.length}`}</button>
+        <button data-map="${esc(item.place || item.name)}">지도</button>
+        <button data-dir="${esc(item.place || item.name)}">경로</button>
+      </div>
+      <div class="phrasePanel ${isOpen ? "show" : ""}" id="${esc(id)}">
+        ${related.map(p => renderPhrase(p)).join("") || `<div class="empty">연결된 회화가 없습니다.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+function renderPhrase(p){
+  const on = favs.has(phraseKey(p));
+  return `
+    <div class="phraseCard">
+      <span class="phraseMeta">${esc(p.category)}</span>
+      <div class="sit">${esc(p.situation)}</div>
+      <div class="jp">${esc(p.japanese)}</div>
+      <div class="pron">${esc(p.pronunciation)}</div>
+      <div class="ko">${esc(p.korean)}</div>
+      <div class="phraseBtns">
+        <button class="primary" data-show="${esc(p.id)}">크게</button>
+        <button data-copy="${esc(p.id)}">복사</button>
+        <button class="fav ${on ? "on" : ""}" data-fav="${esc(p.id)}">${on ? "★" : "☆"}</button>
+      </div>
+    </div>
+  `;
+}
+
+function findPhrase(id){return phrases.find(p => p.id === id)}
+function showPhrase(id){
+  const p = findPhrase(id); if(!p) return;
+  current = p;
+  document.getElementById("msit").textContent = p.situation;
+  document.getElementById("mjp").textContent = p.japanese;
+  document.getElementById("mpr").textContent = p.pronunciation;
+  document.getElementById("mko").textContent = p.korean;
+  modal.classList.add("show");
+}
+
+daybar.addEventListener("click", e => {
+  const b = e.target.closest("[data-day]"); if(!b) return;
+  selectedDay = b.dataset.day;
+  render();
+});
+schedule.addEventListener("click", e => {
+  const t = e.target.closest("[data-toggle]");
+  const m = e.target.closest("[data-map]");
+  const d = e.target.closest("[data-dir]");
+  const sh = e.target.closest("[data-show]");
+  const cp = e.target.closest("[data-copy]");
+  const fv = e.target.closest("[data-fav]");
+  if(t){
+    const id = t.dataset.toggle;
+    opened.has(id) ? opened.delete(id) : opened.add(id);
+    render();
+  }
+  if(m) location.href = mapSearch(m.dataset.map);
+  if(d) location.href = mapDir(d.dataset.dir);
+  if(sh) showPhrase(sh.dataset.show);
+  if(cp){
+    const p = findPhrase(cp.dataset.copy);
+    if(p) copyText(`${p.japanese}\n${p.pronunciation}\n${p.korean}`);
+  }
+  if(fv){
+    const id = fv.dataset.fav;
+    favs.has(id) ? favs.delete(id) : favs.add(id);
+    localStorage.setItem("jpTripFavCompact.v1", JSON.stringify([...favs]));
+    render();
+  }
+});
+
+q.addEventListener("input", render);
+document.getElementById("resetBtn").onclick = () => { q.value=""; selectedDay="전체"; opened.clear(); render(); };
+document.getElementById("closeModalBtn").onclick = () => modal.classList.remove("show");
+document.getElementById("speakModalBtn").onclick = () => current && openGoogleTranslateVoice(current);
+modal.addEventListener("click", e => { if(e.target === modal) modal.classList.remove("show"); });
+
+function initChromeHint(){
+  const ua = navigator.userAgent || "";
+  const inApp = /KAKAOTALK|; wv\)|\bwv\b|Line\/|Instagram|FBAN|FBAV|NAVER\(inapp/i.test(ua);
+  if(inApp) document.getElementById("chromeHint").classList.add("show");
+  document.getElementById("copyPageUrl").onclick = () => copyText(location.href);
+  document.getElementById("openChrome").onclick = () => {
+    try{
+      const u = new URL(location.href);
+      location.href = `intent://${u.host+u.pathname+u.search+u.hash}#Intent;scheme=${u.protocol.replace(":","")};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+    }catch(e){ copyText(location.href); }
+  };
+}
+
+
+
+
+
+function currentPhrasePrompt(){
+  if(!current){
+    return "일본여행 중 궁금한 점을 물어보고 싶어.\n질문: ";
+  }
+  return [
+    "일본여행 중 아래 회화와 관련해서 궁금한 점을 물어보고 싶어.",
+    "",
+    `일본어 원문: ${current.japanese}`,
+    `한국어 발음: ${current.pronunciation}`,
+    `한국어 뜻: ${current.korean}`,
+    `상황: ${current.situation}`,
+    "",
+    "질문: "
+  ].join("\n");
+}
+
+function initGeminiHelper(){
+  const fab = document.getElementById("geminiFab");
+  const drawer = document.getElementById("geminiDrawer");
+  const closeBtn = document.getElementById("geminiCloseBtn");
+  const input = document.getElementById("geminiQuestion");
+  const insertBtn = document.getElementById("insertCurrentPhraseBtn");
+  const clearBtn = document.getElementById("clearGeminiQuestionBtn");
+  const openBtn = document.getElementById("openGeminiBtn");
+  const listenTranslateBtn = document.getElementById("openListenTranslateBtn");
+
+  if(listenTranslateBtn) listenTranslateBtn.onclick = openListenTranslate;
+
+  if(!fab || !drawer) return;
+
+  const toggle = () => {
+    const open = drawer.classList.toggle("show");
+    fab.classList.toggle("on", open);
+  };
+
+  fab.onclick = toggle;
+  if(closeBtn) closeBtn.onclick = toggle;
+
+  if(insertBtn) insertBtn.onclick = () => {
+    input.value = currentPhrasePrompt();
+    input.focus();
+  };
+
+  if(clearBtn) clearBtn.onclick = () => {
+    input.value = "";
+    input.focus();
+  };
+
+  if(openBtn) openBtn.onclick = () => {
+    const prompt = input.value.trim() || currentPhrasePrompt();
+    if(!input.value.trim()) input.value = prompt;
+
+    // 모바일 Chrome에서는 window.open보다 실제 링크 이동이 더 안정적입니다.
+    // 여기서는 복사만 시도하고, Gemini 열기는 a 태그의 href/target에 맡깁니다.
+    copyGeminiPrompt(prompt);
+
+    // preventDefault 하지 않음: 링크가 그대로 열려야 함
+  };
+}
+
+
+
+function initTripleBackExit(){
+  /*
+    모바일 브라우저 대응:
+    - 실제 앱처럼 브라우저 탭을 강제로 종료하는 것은 모바일 Safari/Chrome에서 제한됩니다.
+    - 대신 뒤로가기 3회 시 종료 화면으로 전환합니다.
+  */
+  let backCount = 0;
+  let lastBackAt = 0;
+  const maxBack = 3;
+  const resetMs = 2200;
+  const exitOverlay = document.getElementById("exitOverlay");
+  const resumeBtn = document.getElementById("resumeTripBtn");
+
+  try{
+    history.replaceState({tripPage:true, depth:0}, "", location.href);
+    history.pushState({tripPage:true, depth:1}, "", location.href);
+  }catch(e){}
+
+  function restoreHistoryPoint(){
+    try{
+      history.pushState({tripPage:true, depth:1}, "", location.href);
+    }catch(e){}
+  }
+
+  function showExitScreen(){
+    if(exitOverlay) exitOverlay.classList.add("show");
+    document.body.style.overflow = "hidden";
+  }
+
+  window.addEventListener("popstate", function(){
+    const now = Date.now();
+    if(now - lastBackAt > resetMs) backCount = 0;
+    lastBackAt = now;
+    backCount += 1;
+
+    if(backCount >= maxBack){
+      showExitScreen();
+      return;
+    }
+
+    showToast(`뒤로가기를 ${maxBack - backCount}번 더 누르면 종료됩니다`);
+    restoreHistoryPoint();
+  });
+
+  if(resumeBtn){
+    resumeBtn.onclick = () => {
+      backCount = 0;
+      if(exitOverlay) exitOverlay.classList.remove("show");
+      document.body.style.overflow = "";
+      restoreHistoryPoint();
+    };
+  }
+}
+
+render();
+initChromeHint();
+initTripleBackExit();
+</script>
+</body>
+</html>
